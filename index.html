@@ -1,0 +1,2282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DOYLE FAMILY XMAS INVADERS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-sky: #070b1a;
+      --cabinet-bg: #11162a;
+      --cabinet-border: #2c3866;
+      --red: #ff334b;
+      --green: #2ee66b;
+      --gold: #ffd43b;
+      --cyan: #4de8ff;
+      --white: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at top, #172145 0%, #050812 100%);
+      color: var(--white);
+      font-family: 'Press Start 2P', 'Courier New', monospace;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Arcade Cabinet Frame */
+    .cabinet {
+      position: relative;
+      width: 100%;
+      max-width: 560px;
+      height: 100dvh;
+      max-height: 920px;
+      display: flex;
+      flex-direction: column;
+      background: var(--cabinet-bg);
+      border: 4px solid var(--cabinet-border);
+      border-radius: 16px;
+      box-shadow: 0 0 42px rgba(77, 232, 255, 0.18), inset 0 0 24px rgba(0, 0, 0, 0.75);
+      padding: 8px;
+      overflow: hidden;
+    }
+
+    @media (max-width: 580px) {
+      .cabinet {
+        border-radius: 0;
+        border-width: 0;
+        padding: 6px;
+        max-height: 100dvh;
+      }
+    }
+
+    /* Top HUD Bar */
+    .hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      background: #0a0f22;
+      border: 2px solid #26325c;
+      border-radius: 10px;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .hud-portrait {
+      width: 34px;
+      height: 34px;
+      border: 2px solid var(--gold);
+      border-radius: 6px;
+      background: #141d3d;
+      image-rendering: pixelated;
+      flex-shrink: 0;
+    }
+
+    .hud-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .hud-score {
+      color: var(--gold);
+      font-size: 9px;
+    }
+
+    .hud-wave {
+      color: var(--cyan);
+      font-size: 7px;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .hud-lives {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .hud-lives canvas {
+      width: 20px;
+      height: 20px;
+      image-rendering: pixelated;
+    }
+
+    .icon-btn {
+      background: #1b254a;
+      color: var(--white);
+      border: 2px solid #3c4e8a;
+      border-radius: 8px;
+      padding: 5px 7px;
+      font-family: inherit;
+      font-size: 10px;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--cyan);
+      background: #253363;
+    }
+
+    /* Main Screen Container */
+    .screen-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      background: var(--bg-sky);
+      border: 3px solid #2a3766;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.85);
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+      touch-action: none;
+    }
+
+    /* Subtle CRT Scanlines */
+    .crt-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 2px,
+        rgba(0, 0, 0, 0.14) 3px,
+        rgba(0, 0, 0, 0.14) 4px
+      );
+      z-index: 15;
+    }
+
+    /* Overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 10px 10px 12px;
+      text-align: center;
+      background: rgba(7, 11, 26, 0.92);
+      overflow-y: auto;
+      gap: 8px;
+    }
+
+    .overlay.centered {
+      justify-content: center;
+    }
+
+    .overlay.transparent-bg {
+      background: rgba(7, 11, 26, 0.38);
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    /* Home Typography */
+    .banner-sub {
+      color: var(--green);
+      font-size: clamp(7px, 2vw, 9px);
+      letter-spacing: 0.8px;
+      text-shadow: 0 2px 0 #073818;
+    }
+
+    .banner-title {
+      color: var(--gold);
+      font-size: clamp(12px, 3.6vw, 18px);
+      line-height: 1.3;
+      margin: 0;
+      text-shadow: 0 3px 0 #8a4400, 0 0 12px rgba(255, 212, 59, 0.4);
+    }
+
+    /* Live Home Showcase Canvas */
+    .showcase-wrap {
+      width: 100%;
+      max-width: 440px;
+      border: 2px solid #354782;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #070b1a;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      flex-shrink: 0;
+    }
+
+    canvas#homeShowcase {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 440 / 156;
+      image-rendering: pixelated;
+    }
+
+    /* Visual Style Toggle */
+    .section-label {
+      font-size: 7px;
+      color: var(--muted);
+      letter-spacing: 0.8px;
+      margin-bottom: 4px;
+    }
+
+    .toggle-row {
+      display: flex;
+      width: 100%;
+      max-width: 440px;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .toggle-group {
+      display: flex;
+      flex: 1;
+      background: #0c1229;
+      border: 2px solid #324278;
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .toggle-btn {
+      flex: 1;
+      font-family: inherit;
+      font-size: clamp(7px, 1.9vw, 8px);
+      padding: 8px 6px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .toggle-btn.active {
+      background: linear-gradient(180deg, #ffd43b 0%, #d49400 100%);
+      color: #211400;
+      box-shadow: 0 2px 0 #754f00;
+    }
+
+    .photo-btn {
+      font-family: inherit;
+      font-size: 7px;
+      padding: 9px 8px;
+      border-radius: 9px;
+      border: 2px solid #4de8ff;
+      background: #10253b;
+      color: var(--cyan);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .photo-btn:hover {
+      background: #173859;
+    }
+
+    /* Recipient Selector */
+    .recipient-row {
+      display: flex;
+      width: 100%;
+      max-width: 440px;
+      gap: 6px;
+      align-items: stretch;
+    }
+
+    .recipient-btn {
+      flex: 1;
+      font-family: inherit;
+      font-size: clamp(7px, 2vw, 8px);
+      line-height: 1.35;
+      padding: 9px 6px;
+      border-radius: 9px;
+      border: 2px solid #3c4d87;
+      background: #151e40;
+      color: var(--white);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .recipient-btn.active {
+      border-color: var(--green);
+      background: #113622;
+      color: #a7ffbe;
+      box-shadow: 0 0 10px rgba(46, 230, 107, 0.25);
+    }
+
+    .copy-btn {
+      font-family: inherit;
+      font-size: 7px;
+      padding: 0 9px;
+      border-radius: 9px;
+      border: 2px solid var(--gold);
+      background: #2b2108;
+      color: var(--gold);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .copy-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Pilot Cards Grid (4 in a row on desktop/tablet, 2x2 on narrow mobile) */
+    .pilot-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      width: 100%;
+      max-width: 440px;
+    }
+
+    @media (max-width: 400px) {
+      .pilot-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .pilot-card {
+      background: #121a38;
+      border: 2px solid #324278;
+      border-radius: 10px;
+      padding: 6px 4px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.1s, border-color 0.15s;
+    }
+
+    .pilot-card.selected {
+      border-color: var(--gold);
+      background: #1d2a57;
+      box-shadow: 0 0 12px rgba(255, 212, 59, 0.3);
+      transform: translateY(-1px);
+    }
+
+    .pilot-card canvas {
+      width: 48px;
+      height: 48px;
+      image-rendering: pixelated;
+    }
+
+    .pilot-name {
+      font-size: 7px;
+      color: var(--white);
+    }
+
+    /* Arcade Action Buttons */
+    .arcade-btn {
+      font-family: inherit;
+      font-size: 11px;
+      color: var(--white);
+      background: linear-gradient(180deg, #ff475d 0%, #c4162c 100%);
+      border: 3px solid #ff9aa6;
+      border-radius: 10px;
+      padding: 11px 16px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #730816, 0 6px 14px rgba(0, 0, 0, 0.45);
+      width: 100%;
+      max-width: 440px;
+    }
+
+    .arcade-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #730816;
+    }
+
+    .arcade-btn.green {
+      background: linear-gradient(180deg, #2ee66b 0%, #159942 100%);
+      border-color: #98ffb8;
+      box-shadow: 0 4px 0 #0a5423;
+      color: #041f0d;
+    }
+
+    .arcade-btn.small {
+      font-size: 9px;
+      padding: 9px 12px;
+      background: linear-gradient(180deg, #2a386b 0%, #182142 100%);
+      border-color: #5b6fb3;
+      box-shadow: 0 3px 0 #0e142b;
+      color: var(--white);
+    }
+
+    /* Victory Christmas Card */
+    .xmas-card {
+      background: linear-gradient(180deg, rgba(16, 26, 56, 0.94) 0%, rgba(10, 16, 36, 0.96) 100%);
+      border: 4px solid var(--gold);
+      border-radius: 14px;
+      padding: 14px 12px;
+      width: 100%;
+      max-width: 450px;
+      box-shadow: 0 0 28px rgba(255, 212, 59, 0.4);
+    }
+
+    .card-dear {
+      color: var(--gold);
+      font-size: clamp(9px, 2.7vw, 12px);
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+
+    .card-message {
+      color: var(--white);
+      font-size: clamp(8px, 2.2vw, 10px);
+      line-height: 1.7;
+      margin-bottom: 10px;
+      padding: 10px;
+      background: rgba(7, 11, 26, 0.72);
+      border: 2px dashed var(--green);
+      border-radius: 10px;
+    }
+
+    canvas#victoryCanvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 400 / 128;
+      image-rendering: pixelated;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      background: #080d20;
+      border: 2px solid #2c3b70;
+    }
+
+    .rank-badge {
+      display: inline-block;
+      background: #1b274f;
+      border: 2px solid var(--cyan);
+      color: var(--gold);
+      font-size: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Photo Baubles Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 18, 0.85);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-box {
+      background: #121a38;
+      border: 3px solid var(--cyan);
+      border-radius: 14px;
+      padding: 14px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      text-align: center;
+    }
+
+    .modal-title {
+      color: var(--gold);
+      font-size: 11px;
+      margin: 0 0 8px 0;
+    }
+
+    .modal-desc {
+      font-size: 7px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+
+    .upload-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .upload-card {
+      background: #0c1229;
+      border: 2px solid #324278;
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .upload-card canvas {
+      width: 58px;
+      height: 58px;
+      image-rendering: pixelated;
+    }
+
+    .upload-label {
+      font-size: 7px;
+      color: var(--cyan);
+      background: #17274d;
+      border: 2px solid #3d5a99;
+      border-radius: 7px;
+      padding: 6px 8px;
+      cursor: pointer;
+    }
+
+    .upload-label input {
+      display: none;
+    }
+
+    /* Mobile / Touch Controls Footer */
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+
+    .move-group {
+      display: flex;
+      gap: 8px;
+      flex: 1.25;
+    }
+
+    .ctrl-btn {
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--white);
+      background: linear-gradient(180deg, #283666 0%, #161f40 100%);
+      border: 3px solid #4d62ab;
+      border-radius: 12px;
+      padding: 13px 10px;
+      flex: 1;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #0c1229;
+      touch-action: none;
+    }
+
+    .ctrl-btn:active, .ctrl-btn.pressed {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0c1229;
+      background: #354787;
+    }
+
+    .ctrl-btn.fire-btn {
+      flex: 1;
+      background: linear-gradient(180deg, #ff4258 0%, #b81227 100%);
+      border-color: #ff99a6;
+      box-shadow: 0 4px 0 #660612;
+    }
+
+    .ctrl-btn.fire-btn:active, .ctrl-btn.fire-btn.pressed {
+      box-shadow: 0 1px 0 #660612;
+      background: #ff596c;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0e291b;
+      color: var(--green);
+      border: 2px solid var(--green);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 9px;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="cabinet">
+    <!-- Top HUD -->
+    <div class="hud-bar">
+      <div class="hud-left">
+        <canvas id="hudPortrait" class="hud-portrait" width="32" height="32"></canvas>
+        <div class="hud-stats">
+          <div class="hud-score">SCORE: <span id="scoreVal">0000</span></div>
+          <div class="hud-wave" id="waveLabel">MERRY XMAS!</div>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div class="hud-lives" id="livesDisplay"></div>
+        <button id="muteBtn" class="icon-btn" title="Sound On / Off">🔊</button>
+      </div>
+    </div>
+
+    <!-- Main Arcade Screen -->
+    <div class="screen-wrap">
+      <canvas id="gameCanvas" width="480" height="640"></canvas>
+      <div class="crt-overlay"></div>
+
+      <!-- 1. Home / Title Overlay -->
+      <div class="overlay" id="homeOverlay">
+        <div class="banner-sub">MERRY CHRISTMAS FROM THE DOYLE FAMILY</div>
+        <h1 class="banner-title">DOYLE FAMILY XMAS INVADERS</h1>
+
+        <!-- Live Animated Pixel-Art Showcase Banner -->
+        <div class="showcase-wrap">
+          <canvas id="homeShowcase" width="440" height="156"></canvas>
+        </div>
+
+        <!-- Visual Style Toggle + Photo Baubles Button -->
+        <div class="toggle-row">
+          <div class="toggle-group">
+            <button class="toggle-btn active" id="btnModeSprites">8-BIT SPRITES</button>
+            <button class="toggle-btn" id="btnModeBaubles">HEADS IN BAUBLES</button>
+          </div>
+          <button class="photo-btn" id="btnPhotoModal">PHOTO BAUBLES</button>
+        </div>
+
+        <!-- Personalized Recipient Selector + Copy Link -->
+        <div class="recipient-row">
+          <button class="recipient-btn active" id="btnKath">Aunt Kath &amp; Family</button>
+          <button class="recipient-btn" id="btnMarie">Aunt Marie &amp; Family</button>
+          <button class="copy-btn" id="btnCopyLink">COPY LINK</button>
+        </div>
+
+        <!-- Pilot Selector (4 Cards) -->
+        <div style="width:100%; max-width:440px;">
+          <div class="section-label">CHOOSE YOUR DOYLE PILOT</div>
+          <div class="pilot-grid" id="pilotGrid"></div>
+        </div>
+
+        <button class="arcade-btn" id="btnPlayGame">★ START MISSION ★</button>
+      </div>
+
+      <!-- 2. Game Over Overlay -->
+      <div class="overlay centered hidden" id="gameOverOverlay">
+        <h2 class="banner-title" style="color: var(--cyan); margin-bottom: 8px;">OH NO!<br />SNOWED IN!</h2>
+        <div style="font-size: 8px; line-height: 1.7; max-width: 320px; margin-bottom: 12px; color: var(--muted);">
+          Grab a mince pie and jump right back into the action!
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px; width:100%; max-width:300px;">
+          <button class="arcade-btn green" id="btnContinueWave">CONTINUE WAVE</button>
+          <button class="arcade-btn small" id="btnGameOverHome">HOME</button>
+        </div>
+      </div>
+
+      <!-- 3. Victory Christmas Card Overlay -->
+      <div class="overlay centered transparent-bg hidden" id="victoryOverlay">
+        <div class="xmas-card">
+          <div class="card-dear" id="cardDear">DEAR AUNT KATH &amp; FAMILY,</div>
+          <div class="card-message">
+            Merry Christmas and a Happy New Year, lots of love Mark, Catherine, Caspar and Joseph, we hope to see you all in 2027!
+          </div>
+          <canvas id="victoryCanvas" width="400" height="128"></canvas>
+          <div class="rank-badge" id="finalRank">SCORE: 0000 • CHRISTMAS CHAMPION!</div>
+          <div class="card-actions">
+            <button class="arcade-btn green" id="btnPlayAgain" style="font-size: 9px; padding: 10px;">PLAY AGAIN</button>
+            <button class="arcade-btn small" id="btnVictoryHome" style="font-size: 9px; padding: 10px;">HOME</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Touch / Arcade Controls -->
+    <div class="controls-bar">
+      <div class="move-group">
+        <button class="ctrl-btn" id="btnLeft">◀</button>
+        <button class="ctrl-btn" id="btnRight">▶</button>
+      </div>
+      <button class="ctrl-btn fire-btn" id="btnFire">FIRE</button>
+    </div>
+  </div>
+
+  <!-- Photo Baubles Upload & Export Modal -->
+  <div class="modal-backdrop hidden" id="photoModal">
+    <div class="modal-box">
+      <h3 class="modal-title">PHOTO BAUBLES</h3>
+      <div class="modal-desc">
+        Optionally upload real face photos to place inside the glossy Christmas baubles, then download a single self-contained HTML file to share!
+      </div>
+      <div class="upload-grid" id="uploadGrid"></div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="arcade-btn green" id="btnDownloadHtml" style="font-size: 9px; padding: 10px;">DOWNLOAD SHAREABLE HTML</button>
+        <button class="arcade-btn small" id="btnClosePhotoModal">DONE</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">COPIED!</div>
+
+  <!-- Embedded Photo Data Placeholder (populated when user exports Shareable HTML) -->
+  <script id="embeddedPhotos" type="application/json">{}</script>
+
+  <script>
+    /* =========================================================================
+       1. 8-BIT WEB AUDIO CHIPTUNE SYNTHESIZER (Zero External Assets)
+       ========================================================================= */
+    class RetroAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.musicTimer = null;
+        this.currentTrack = null;
+      }
+
+      unlock() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted) this.stopMusic();
+        else if (this.currentTrack) this.playMusic(this.currentTrack);
+        return this.muted;
+      }
+
+      tone(freq, dur, type = 'square', vol = 0.07, slideTo = null, delay = 0) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.01);
+      }
+
+      noise(dur, vol = 0.06, delay = 0) {
+        if (this.muted || !this.ctx) return;
+        const bufferSize = Math.floor(this.ctx.sampleRate * dur);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const src = this.ctx.createBufferSource();
+        src.buffer = buffer;
+        const gain = this.ctx.createGain();
+        const now = this.ctx.currentTime + delay;
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        src.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(now);
+      }
+
+      sfxShoot() { this.tone(780, 0.08, 'square', 0.055, 210); }
+      sfxPop() { this.tone(520, 0.07, 'square', 0.065, 920); }
+      sfxTurkey() {
+        this.tone(320, 0.06, 'sawtooth', 0.065, 480);
+        this.tone(440, 0.07, 'sawtooth', 0.065, 250, 0.06);
+      }
+      sfxMarch(step) {
+        const bass = [110, 98, 87, 82];
+        this.tone(bass[step % 4], 0.06, 'triangle', 0.06);
+      }
+      sfxBossHit() {
+        this.tone(175, 0.12, 'triangle', 0.1, 65);
+        this.noise(0.08, 0.05);
+      }
+      sfxPlayerHit() {
+        this.tone(230, 0.24, 'sawtooth', 0.09, 55);
+        this.noise(0.2, 0.08);
+      }
+      sfxPowerup() {
+        [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.08, 'square', 0.065, null, i * 0.06));
+      }
+      sfxWaveClear() {
+        [523, 659, 784, 659, 1046].forEach((f, i) => this.tone(f, 0.11, 'square', 0.075, null, i * 0.09));
+      }
+      sfxBossAlarm() {
+        for (let i = 0; i < 3; i++) this.tone(440, 0.14, 'sawtooth', 0.075, 220, i * 0.22);
+      }
+      sfxFirework() {
+        this.noise(0.16, 0.045);
+        this.tone(860, 0.12, 'triangle', 0.045, 280);
+      }
+
+      stopMusic() {
+        if (this.musicTimer) {
+          clearInterval(this.musicTimer);
+          this.musicTimer = null;
+        }
+      }
+
+      playMusic(trackName) {
+        this.currentTrack = trackName;
+        this.stopMusic();
+        if (this.muted) return;
+
+        const jingleBells = [
+          659, 659, 659, 0, 659, 659, 659, 0,
+          659, 784, 523, 587, 659, 0, 0, 0,
+          698, 698, 698, 698, 698, 659, 659, 659,
+          659, 587, 587, 659, 587, 0, 784, 0
+        ];
+        const wishMerry = [
+          392, 523, 523, 587, 523, 494, 440, 440,
+          440, 587, 587, 659, 587, 523, 494, 392,
+          392, 659, 659, 698, 659, 587, 523, 440,
+          392, 392, 440, 587, 494, 523, 0, 0
+        ];
+
+        const notes = trackName === 'victory' ? wishMerry : jingleBells;
+        const tempo = trackName === 'victory' ? 230 : 220;
+        let idx = 0;
+
+        this.musicTimer = setInterval(() => {
+          if (this.muted || !this.ctx) return;
+          const f = notes[idx % notes.length];
+          if (f > 0) {
+            this.tone(f, (tempo / 1000) * 0.75, 'square', 0.04);
+            if (idx % 2 === 0) this.tone(f / 2, (tempo / 1000) * 0.65, 'triangle', 0.03);
+          }
+          idx++;
+        }, tempo);
+      }
+    }
+
+    const audio = new RetroAudio();
+
+    /* =========================================================================
+       2. PIXEL ART PALETTE, DOYLE FAMILY PORTRAITS & BAUBLE RENDERER
+       ========================================================================= */
+    const PALETTE = {
+      '.': null,
+      'S': '#f4c6a4', 's': '#df9f7a', 'R': '#f79898',
+      'W': '#f8fafc', 'K': '#111827', 'N': '#18223d',
+      'n': '#283863', 'G': '#e5dec3', 'g': '#cbd5e1',
+      'B': '#6b4c35', 'b': '#4a3222', 'F': '#1f4d35',
+      'f': '#2f6b4b', 'C': '#334155', 'c': '#475569',
+      'T': '#d9e3f0', 'E': '#1e293b', 'M': '#c96f6b',
+      'X': '#ff334b', 'x': '#b81227', 'Y': '#ffd43b',
+      'y': '#c98a00', 'Z': '#2ee66b', 'z': '#15803d',
+      'I': '#4de8ff', 'O': '#c9722c', 'o': '#8f4714'
+    };
+
+    const CHARACTERS = [
+      {
+        id: 'mark',
+        name: 'MARK',
+        laserColor: '#ffd43b',
+        laserType: 'star',
+        baubleRim: '#ffd43b',
+        baubleTint: 'rgba(24, 34, 61, 0.55)',
+        baubleBg: '#1c2a54',
+        pixels: [
+          '....NNNNNNNN....',
+          '...NnNnNnNnNN...',
+          '..NNNNNNNNWWNN..',
+          '..NnNnNnNnWWnN..',
+          '..NNNNNNNNNNNN..',
+          '..SSSSSSSSSSSS..',
+          '.SGGGGSSGGGGSS..',
+          '.SGESGGSGESGGS..',
+          '.SGGGGSSGGGGSS..',
+          '..SSggBBggSSSS..',
+          '..SgBgMMgBgSS...',
+          '...SgBBBBgSS....',
+          '....SggggS......',
+          '..KKKTTTTTKKK...',
+          '.KKKKTTTTTKKKK..',
+          '.KKKKTTTTTKKKK..'
+        ]
+      },
+      {
+        id: 'catherine',
+        name: 'CATHERINE',
+        laserColor: '#ff334b',
+        laserType: 'candy',
+        baubleRim: '#2ee66b',
+        baubleTint: 'rgba(31, 77, 53, 0.45)',
+        baubleBg: '#17422c',
+        pixels: [
+          '....bbbbbbbb....',
+          '...bbbbbbbbbb...',
+          '..bbbSSSSSSbbb..',
+          '..bbSSSSSSSSbb..',
+          '..bbSEESSEESbb..',
+          '..bSSSSSSSSSSb..',
+          '..gSRSSSSSSRSg..',
+          '..bSSSMMMMSSSb..',
+          '...bSSSSSSSSb...',
+          '....sSSSSSSs....',
+          '.....sSSSSs.....',
+          '..FFFfSSSSfFFF..',
+          '.FFFFfKKKfFFFF..',
+          '.FFFFfKKKfFFFF..',
+          '.FFFFfFFFfFFFF..',
+          '.FFFFfFFFfFFFF..'
+        ]
+      },
+      {
+        id: 'joseph',
+        name: 'JOSEPH',
+        laserColor: '#4de8ff',
+        laserType: 'snowball',
+        baubleRim: '#ff334b',
+        baubleTint: 'rgba(184, 18, 39, 0.35)',
+        baubleBg: '#5e111f',
+        pixels: [
+          '....bbbbbbbb....',
+          '...bbbbbbbbbb...',
+          '..bbbBbbbbBbbb..',
+          '..bbBbbbbbbBbb..',
+          '..bSbSSSSSSbSb..',
+          '..SSEESSSSEESS..',
+          '..SSSRSSSSSRSS..',
+          '..SSSSSSSSSSSS..',
+          '...SSSMMMMSS....',
+          '....SSSSSSSS....',
+          '.....sSSSSs.....',
+          '..KKKKSSSSKKKK..',
+          '.KKKKKKKKKKKKKK.',
+          '.KKKKKKKKWWKKKK.',
+          '.KKKKKKKKWWKKKK.',
+          '.KKKKKKKKKKKKKK.'
+        ]
+      },
+      {
+        id: 'caspar',
+        name: 'CASPAR',
+        laserColor: '#2ee66b',
+        laserType: 'tinsel',
+        baubleRim: '#4de8ff',
+        baubleTint: 'rgba(29, 78, 216, 0.38)',
+        baubleBg: '#172e6e',
+        pixels: [
+          '....bb..bb......',
+          '...bbbbbbbbb....',
+          '..bbbbBbbbbbb...',
+          '..bbBbbbbbbBb...',
+          '..bSSSSSSSSSb...',
+          '..SSEESSSSEESS..',
+          '..SSSRSSSSSRSS..',
+          '..SSSSSSSSSSSS..',
+          '...SSSMMMMSS....',
+          '....SSSSSSSS....',
+          '...cCCCCCCCCc...',
+          '..CCcCCCCCCcCC..',
+          '.CCCcCCCCCCcCCC.',
+          '.CCCCCCCCCCCCCC.',
+          '.CCCCCCCCCCCCCC.',
+          '.CCCCCCCCCCCCCC.'
+        ]
+      }
+    ];
+
+    const SPRITES = {
+      baubleA: [
+        '.....YY.....', '....YYYY....', '...XXXXXX...', '..XXWWXXXX..',
+        '.XXWXXXXXXX.', '.XXXXXXXXXX.', '.XXXXYYXXXX.', '..XXXXXXXX..',
+        '...XXXXXX...', '....xxxx....'
+      ],
+      baubleB: [
+        '.....YY.....', '....YYYY....', '...XXXXXX...', '..XXXXXXXX..',
+        '.XXWWXXXXXX.', '.XXXXXXXXXX.', '.XXYYYYYYXX.', '..XXXXXXXX..',
+        '...XXXXXX...', '....xxxx....'
+      ],
+      turkeyA: [
+        '..W......W..', '.WW......WW.', '..O..OO..O..', '..OOOOOOOO..',
+        '.OOYOOOOOOO.', '.OOOOOOOOOO.', '.OOoOOOOoOO.', '..OOOOOOOO..',
+        '...oooooo...', '............'
+      ],
+      turkeyB: [
+        '.W........W.', '..W......W..', '..O..OO..O..', '..OOOOOOOO..',
+        '.OOOOYOOOOO.', '.OOOOOOOOOO.', '.OOoOOOOoOO.', '..OOOOOOOO..',
+        '...oooooo...', '............'
+      ],
+      treeA: [
+        '.....YY.....', '....YYYY....', '.....ZZ.....', '....ZZXZ....',
+        '...ZZZZZZ...', '..ZZIZZZYZ..', '.ZZZZZZZZZZ.', 'ZZXZZZZZZXZZ',
+        '.....BB.....', '....BBBB....'
+      ],
+      treeB: [
+        '.....YY.....', '.....YY.....', '.....ZZ.....', '....ZYZZ....',
+        '...ZZXZZZ...', '..ZZZZZZIZ..', '.ZZYZZZZXZZ.', 'ZZZZZIZZZZZZ',
+        '.....BB.....', '....BBBB....'
+      ],
+      ufo: [
+        '....YYYY....', '..YYOOOOYY..', '.YOOYYYYOOY.',
+        'OOOOOOOOOOOO', '.ooOOOOOOoo.', '..oooooooo..'
+      ],
+      santaBoss: [
+        '........XXXX........', '.......XXXXXX.......', '......XXXXXXXXWW....',
+        '.....WWWWWWWWWWW....', '.....SSSSSSSSSS.....', '....SSKSSSSSSKSS....',
+        '....SRSSSSSSSSRS....', '....WWWWWWWWWWWW....', '...WWWWWWWWWWWWWW...',
+        '...WWWWWWWWWWWWWW...', '..XXXXWWWWWWWWXXXX..', '..XXXXXXXXXXXXXXXX..',
+        '..KKKKKKYYYYKKKKKK..', '..XXXXXXYYYYXXXXXX..', '.YYYYYYYYYYYYYYYYYY.',
+        '..yYYYYYYYYYYYYYYy..'
+      ],
+      santaHat: [
+        '......XXXX..', '.....XXXXXXW', '....XXXXXXXW', '...WWWWWWWW.'
+      ]
+    };
+
+    // Optional uploaded real photo Image objects keyed by character id
+    const customPhotos = {};
+    const customPhotoDataUrls = {};
+
+    function loadEmbeddedPhotos() {
+      try {
+        const raw = document.getElementById('embeddedPhotos').textContent.trim();
+        const parsed = JSON.parse(raw || '{}');
+        Object.keys(parsed).forEach(id => {
+          if (parsed[id]) setPhotoFromDataUrl(id, parsed[id]);
+        });
+      } catch (e) {}
+    }
+
+    function setPhotoFromDataUrl(id, dataUrl) {
+      customPhotoDataUrls[id] = dataUrl;
+      const img = new Image();
+      img.onload = () => {
+        customPhotos[id] = img;
+        refreshAllPreviews();
+      };
+      img.src = dataUrl;
+    }
+
+    function drawPixelMatrix(ctx, matrix, x, y, scale, colorOverride = null) {
+      for (let r = 0; r < matrix.length; r++) {
+        const row = matrix[r];
+        for (let c = 0; c < row.length; c++) {
+          const ch = row[c];
+          if (ch === '.') continue;
+          let col = PALETTE[ch];
+          if (colorOverride && ch === 'X') col = colorOverride;
+          if (!col) continue;
+          ctx.fillStyle = col;
+          ctx.fillRect(Math.floor(x + c * scale), Math.floor(y + r * scale), Math.ceil(scale), Math.ceil(scale));
+        }
+      }
+    }
+
+    // Draws a character either as an 8-bit Sprite or as a Glossy Head-in-a-Bauble
+    function drawCharacter(ctx, charObj, cx, cy, size, mode = 'sprites', withSantaHat = false) {
+      if (mode === 'baubles') {
+        const r = size * 0.44;
+        const capW = r * 0.56;
+        const capH = r * 0.28;
+
+        ctx.save();
+        // Metallic gold hanger loop
+        ctx.strokeStyle = '#ffd43b';
+        ctx.lineWidth = Math.max(1.5, size * 0.045);
+        ctx.beginPath();
+        ctx.arc(cx, cy - r - capH * 0.75, capW * 0.28, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Metallic gold hanger cap
+        ctx.fillStyle = '#d49400';
+        ctx.fillRect(cx - capW / 2, cy - r - capH * 0.45, capW, capH);
+        ctx.fillStyle = '#ffd43b';
+        ctx.fillRect(cx - capW / 2 + 1, cy - r - capH * 0.45, capW * 0.5, capH);
+
+        // Circular clipping region for the glossy glass bauble
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = charObj.baubleBg;
+        ctx.fill();
+        ctx.save();
+        ctx.clip();
+
+        const photo = customPhotos[charObj.id];
+        if (photo) {
+          // Center-crop square photo inside circle
+          const minSide = Math.min(photo.width, photo.height);
+          const sx = (photo.width - minSide) / 2;
+          const sy = (photo.height - minSide) / 2;
+          ctx.drawImage(photo, sx, sy, minSide, minSide, cx - r, cy - r, r * 2, r * 2);
+        } else {
+          // Draw crisp pixel-art portrait zoomed nicely into the bauble
+          const scale = (r * 1.9) / 16;
+          drawPixelMatrix(ctx, charObj.pixels, cx - 8 * scale, cy - 7.5 * scale, scale);
+        }
+
+        // Subtle festive glass tint
+        ctx.fillStyle = charObj.baubleTint;
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+        // Curved white glass specular highlight
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.lineWidth = Math.max(2, r * 0.13);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.74, Math.PI * 1.08, Math.PI * 1.44);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath();
+        ctx.arc(cx - r * 0.45, cy - r * 0.42, r * 0.11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Outer festive rim
+        ctx.strokeStyle = charObj.baubleRim;
+        ctx.lineWidth = Math.max(2, size * 0.055);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        const scale = size / 16;
+        const topY = cy - size / 2;
+        drawPixelMatrix(ctx, charObj.pixels, cx - size / 2, topY, scale);
+        if (withSantaHat) {
+          drawPixelMatrix(ctx, SPRITES.santaHat, cx - size * 0.38, topY - scale * 3.5, scale);
+        }
+      }
+    }
+
+    /* =========================================================================
+       3. GAME CONSTANTS & STATE (480x640 Logical Canvas)
+       ========================================================================= */
+    const CANVAS_W = 480;
+    const CANVAS_H = 640;
+
+    const state = {
+      mode: 'home', // home | playing | waveIntro | bossIntro | gameOver | victory
+      visualStyle: 'sprites', // sprites | baubles
+      recipient: 'Aunt Kath & Family',
+      selectedCharIdx: 0,
+      score: 0,
+      lives: 3,
+      wave: 1,
+      keys: { left: false, right: false, fire: false },
+      bannerTimer: 0,
+      bannerTitle: '',
+      bannerSub: '',
+      stars: [],
+      snow: [],
+      particles: [],
+      player: { x: CANVAS_W / 2, y: CANVAS_H - 54, w: 42, h: 42, speed: 270, cooldown: 0, invuln: 0, rapidTimer: 0 },
+      bullets: [],
+      enemyBullets: [],
+      powerups: [],
+      shields: [],
+      enemies: [],
+      initialEnemyCount: 24,
+      enemyDir: 1,
+      enemyBaseSpeed: 34,
+      enemyAnimTimer: 0,
+      enemyAnimFrame: 0,
+      marchStep: 0,
+      ufo: null,
+      ufoTimer: 11,
+      boss: null
+    };
+
+    const gameCanvas = document.getElementById('gameCanvas');
+    const ctx = gameCanvas.getContext('2d');
+    const homeCanvas = document.getElementById('homeShowcase');
+    const homeCtx = homeCanvas.getContext('2d');
+    const victoryCanvas = document.getElementById('victoryCanvas');
+    const victoryCtx = victoryCanvas.getContext('2d');
+
+    function initBackground() {
+      state.stars = [];
+      for (let i = 0; i < 50; i++) {
+        state.stars.push({
+          x: Math.random() * CANVAS_W,
+          y: Math.random() * CANVAS_H,
+          size: Math.random() < 0.3 ? 3 : 2,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+      state.snow = [];
+      for (let i = 0; i < 42; i++) {
+        state.snow.push({
+          x: Math.random() * CANVAS_W,
+          y: Math.random() * CANVAS_H,
+          vy: 20 + Math.random() * 28,
+          vx: (Math.random() - 0.5) * 14,
+          size: Math.random() < 0.35 ? 3 : 2
+        });
+      }
+    }
+
+    function initShields() {
+      state.shields = [];
+      const count = 3;
+      const block = 7;
+      const shape = [
+        '...111...',
+        '..11111..',
+        '.1111111.',
+        '111111111',
+        '111...111'
+      ];
+      const shieldW = shape[0].length * block;
+      const spacing = CANVAS_W / (count + 1);
+      const baseY = CANVAS_H - 122;
+
+      for (let i = 0; i < count; i++) {
+        const cx = spacing * (i + 1) - shieldW / 2;
+        for (let r = 0; r < shape.length; r++) {
+          for (let c = 0; c < shape[r].length; c++) {
+            if (shape[r][c] === '1') {
+              state.shields.push({
+                x: cx + c * block,
+                y: baseY + r * block,
+                w: block,
+                h: block,
+                isRoof: r < 2,
+                hp: 2
+              });
+            }
+          }
+        }
+      }
+    }
+
+    /* =========================================================================
+       4. BUG-PROOF WAVE SETUP & MARCH LOGIC
+       ========================================================================= */
+    let lastTime = performance.now();
+
+    function setupWave(waveNum) {
+      lastTime = performance.now(); // Reset frame timer on wave start
+      state.wave = waveNum;
+      state.bullets = [];
+      state.enemyBullets = [];
+      state.powerups = [];
+      state.enemies = [];
+      state.boss = null;
+      state.ufo = null;
+      state.ufoTimer = 10 + Math.random() * 5;
+      initShields();
+
+      if (waveNum <= 3) {
+        // 6 columns x 4 rows centered with ~80px margin on both left and right edges
+        const cols = 6;
+        const rows = 4;
+        const marginX = 82;
+        const usableW = CANVAS_W - marginX * 2; // 316px
+        const spacingX = usableW / (cols - 1);  // ~63px
+        const startY = 78;
+        const baubleColors = ['#ff334b', '#ffd43b', '#4de8ff', '#2ee66b'];
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            let type = 'bauble';
+            if (waveNum === 2) type = r < 2 ? 'turkey' : 'bauble';
+            if (waveNum === 3) type = r === 0 ? 'tree' : (r === 1 ? 'turkey' : 'bauble');
+            state.enemies.push({
+              x: marginX + c * spacingX,
+              y: startY + r * 42,
+              w: 32,
+              h: 26,
+              type,
+              color: baubleColors[(r + c) % baubleColors.length],
+              points: type === 'tree' ? 40 : (type === 'turkey' ? 30 : 20),
+              alive: true
+            });
+          }
+        }
+        state.initialEnemyCount = state.enemies.length;
+        state.enemyDir = 1;
+        state.enemyBaseSpeed = waveNum === 1 ? 34 : (waveNum === 2 ? 44 : 54);
+        const titles = ['', 'WAVE 1: BAUBLE BLITZ!', 'WAVE 2: TURKEY TROUBLE!', 'WAVE 3: FESTIVE FOREST!'];
+        state.mode = 'waveIntro';
+        state.bannerTitle = titles[waveNum];
+        state.bannerSub = 'GET READY, ' + CHARACTERS[state.selectedCharIdx].name + '!';
+        state.bannerTimer = 1.9;
+        document.getElementById('waveLabel').textContent = 'WAVE ' + waveNum + '/3';
+      } else {
+        // Wave 4: Father Christmas Final Boss
+        state.boss = {
+          x: CANVAS_W / 2,
+          y: 112,
+          w: 84,
+          h: 68,
+          vx: 108,
+          hp: 42,
+          maxHp: 42,
+          fireTimer: 1.0,
+          speech: 'HO! HO! HO!',
+          speechTimer: 2.6,
+          hitFlash: 0
+        };
+        state.mode = 'bossIntro';
+        state.bannerTitle = 'WARNING! FINAL BOSS';
+        state.bannerSub = 'FATHER CHRISTMAS APPROACHES!';
+        state.bannerTimer = 2.4;
+        audio.sfxBossAlarm();
+        document.getElementById('waveLabel').textContent = 'FINAL BOSS!';
+      }
+      updateHUD();
+    }
+
+    function spawnExplosion(x, y, colors, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 40 + Math.random() * 140;
+        state.particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: 3 + Math.random() * 3,
+          color: colors[i % colors.length],
+          life: 0.45 + Math.random() * 0.4
+        });
+      }
+    }
+
+    function firePlayerWeapon() {
+      const char = CHARACTERS[state.selectedCharIdx];
+      const px = state.player.x;
+      const py = state.player.y - 24;
+      const rapid = state.player.rapidTimer > 0;
+
+      state.bullets.push({
+        x: px, y: py, vx: 0, vy: -460,
+        color: char.laserColor,
+        type: char.laserType
+      });
+      if (rapid) {
+        state.bullets.push({ x: px - 10, y: py + 4, vx: -65, vy: -450, color: char.laserColor, type: char.laserType });
+        state.bullets.push({ x: px + 10, y: py + 4, vx: 65, vy: -450, color: char.laserColor, type: char.laserType });
+      }
+      audio.sfxShoot();
+      state.player.cooldown = rapid ? 0.17 : 0.25;
+    }
+
+    /* =========================================================================
+       5. MAIN UPDATE & RENDER LOOP
+       ========================================================================= */
+    function updateGame(dt) {
+      // Background snow & stars
+      for (const s of state.stars) s.phase += dt * 3;
+      for (const f of state.snow) {
+        f.y += f.vy * dt;
+        f.x += f.vx * dt;
+        if (f.y > CANVAS_H) { f.y = -4; f.x = Math.random() * CANVAS_W; }
+        if (f.x < 0) f.x = CANVAS_W;
+        if (f.x > CANVAS_W) f.x = 0;
+      }
+
+      // Particles
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 120 * dt;
+        p.life -= dt;
+        if (p.life <= 0) state.particles.splice(i, 1);
+      }
+
+      if (state.mode === 'victory') {
+        if (Math.random() < dt * 2.3) {
+          const fx = 50 + Math.random() * (CANVAS_W - 100);
+          const fy = 40 + Math.random() * (CANVAS_H * 0.45);
+          spawnExplosion(fx, fy, ['#ff334b', '#ffd43b', '#2ee66b', '#4de8ff', '#ffffff'], 22);
+          audio.sfxFirework();
+        }
+        return;
+      }
+
+      if (state.mode === 'waveIntro' || state.mode === 'bossIntro') {
+        state.bannerTimer -= dt;
+        if (state.bannerTimer <= 0) state.mode = 'playing';
+        return;
+      }
+
+      if (state.mode !== 'playing') return;
+
+      const p = state.player;
+      if (state.keys.left) p.x -= p.speed * dt;
+      if (state.keys.right) p.x += p.speed * dt;
+      p.x = Math.max(26, Math.min(CANVAS_W - 26, p.x));
+
+      if (p.cooldown > 0) p.cooldown -= dt;
+      if (p.invuln > 0) p.invuln -= dt;
+      if (p.rapidTimer > 0) p.rapidTimer -= dt;
+
+      if (state.keys.fire && p.cooldown <= 0) firePlayerWeapon();
+
+      // Player Bullets
+      for (let i = state.bullets.length - 1; i >= 0; i--) {
+        const b = state.bullets[i];
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        if (b.y < -14) { state.bullets.splice(i, 1); continue; }
+
+        // Bonus UFO hit
+        if (state.ufo && Math.abs(b.x - state.ufo.x) < 22 && Math.abs(b.y - state.ufo.y) < 14) {
+          state.score += 150;
+          spawnExplosion(state.ufo.x, state.ufo.y, ['#ffd43b', '#ff334b', '#ffffff'], 18);
+          audio.sfxPowerup();
+          state.powerups.push({ x: state.ufo.x, y: state.ufo.y, vy: 95 });
+          state.ufo = null;
+          state.bullets.splice(i, 1);
+          updateHUD();
+          continue;
+        }
+
+        // Regular Enemies hit
+        let hit = false;
+        for (const e of state.enemies) {
+          if (!e.alive) continue;
+          if (Math.abs(b.x - e.x) < 19 && Math.abs(b.y - e.y) < 16) {
+            e.alive = false;
+            hit = true;
+            state.score += e.points;
+            spawnExplosion(e.x, e.y, [e.color, '#ffd43b', '#ffffff'], 12);
+            if (e.type === 'turkey') audio.sfxTurkey();
+            else audio.sfxPop();
+            updateHUD();
+            break;
+          }
+        }
+        if (hit) { state.bullets.splice(i, 1); continue; }
+
+        // Boss hit
+        if (state.boss && Math.abs(b.x - state.boss.x) < 42 && Math.abs(b.y - state.boss.y) < 34) {
+          state.boss.hp--;
+          state.boss.hitFlash = 0.12;
+          state.score += 25;
+          spawnExplosion(b.x, b.y, ['#ffd43b', '#ffffff', '#ff334b'], 6);
+          audio.sfxBossHit();
+          state.bullets.splice(i, 1);
+          updateHUD();
+          if (state.boss.hp <= 0) {
+            state.score += 500;
+            spawnExplosion(state.boss.x, state.boss.y, ['#ff334b', '#ffd43b', '#2ee66b', '#4de8ff', '#ffffff'], 60);
+            state.boss = null;
+            state.enemyBullets = [];
+            triggerVictory();
+            return;
+          }
+        }
+      }
+
+      // Bonus Flying Mince Pie UFO
+      if (state.wave <= 3) {
+        state.ufoTimer -= dt;
+        if (!state.ufo && state.ufoTimer <= 0) {
+          const fromLeft = Math.random() < 0.5;
+          state.ufo = { x: fromLeft ? -24 : CANVAS_W + 24, y: 40, vx: fromLeft ? 105 : -105 };
+          state.ufoTimer = 14 + Math.random() * 8;
+        }
+        if (state.ufo) {
+          state.ufo.x += state.ufo.vx * dt;
+          if (state.ufo.x < -40 || state.ufo.x > CANVAS_W + 40) state.ufo = null;
+        }
+      }
+
+      // Powerups (Rapid-Fire Present)
+      for (let i = state.powerups.length - 1; i >= 0; i--) {
+        const pw = state.powerups[i];
+        pw.y += pw.vy * dt;
+        if (pw.y > CANVAS_H + 20) { state.powerups.splice(i, 1); continue; }
+        if (Math.abs(pw.x - p.x) < 28 && Math.abs(pw.y - p.y) < 26) {
+          p.rapidTimer = 7.5;
+          audio.sfxPowerup();
+          showToast('RAPID-FIRE PRESENT!');
+          state.powerups.splice(i, 1);
+        }
+      }
+
+      // Regular Enemies — Mathematically Bug-Proof March & Single-Drop
+      if (state.wave <= 3) {
+        const alive = state.enemies.filter(e => e.alive);
+        if (alive.length === 0) {
+          audio.sfxWaveClear();
+          setupWave(state.wave + 1);
+          return;
+        }
+
+        const progress = 1 - alive.length / state.initialEnemyCount;
+        const maxSpeed = state.wave === 1 ? 95 : (state.wave === 2 ? 115 : 130);
+        const speed = state.enemyBaseSpeed + progress * (maxSpeed - state.enemyBaseSpeed);
+
+        state.enemyAnimTimer += dt;
+        const animInterval = Math.max(0.18, 0.52 - progress * 0.28);
+        if (state.enemyAnimTimer >= animInterval) {
+          state.enemyAnimTimer = 0;
+          state.enemyAnimFrame = 1 - state.enemyAnimFrame;
+          audio.sfxMarch(state.marchStep++);
+        }
+
+        let minX = Infinity;
+        let maxX = -Infinity;
+        for (const e of alive) {
+          e.x += state.enemyDir * speed * dt;
+          if (e.x - e.w / 2 < minX) minX = e.x - e.w / 2;
+          if (e.x + e.w / 2 > maxX) maxX = e.x + e.w / 2;
+        }
+
+        // Only drop when moving INTO that specific wall, and clamp overshoot
+        if (state.enemyDir === 1 && maxX >= CANVAS_W - 24) {
+          const overshoot = maxX - (CANVAS_W - 24);
+          for (const e of alive) {
+            e.x -= overshoot;
+            e.y += 14;
+          }
+          state.enemyDir = -1;
+        } else if (state.enemyDir === -1 && minX <= 24) {
+          const overshoot = 24 - minX;
+          for (const e of alive) {
+            e.x += overshoot;
+            e.y += 14;
+          }
+          state.enemyDir = 1;
+        }
+
+        // Check if any enemy reached the player's row
+        for (const e of alive) {
+          if (e.y >= p.y - 28) {
+            damagePlayer();
+            for (const en of alive) en.y -= 56;
+            break;
+          }
+        }
+
+        // Enemy fire
+        if (Math.random() < dt * (0.85 + state.wave * 0.3)) {
+          const shooter = alive[Math.floor(Math.random() * alive.length)];
+          state.enemyBullets.push({
+            x: shooter.x, y: shooter.y + 14, vx: 0, vy: 165 + state.wave * 18,
+            kind: shooter.type === 'turkey' ? 'gravy' : 'icicle'
+          });
+        }
+      }
+
+      // Father Christmas Boss AI
+      if (state.boss) {
+        const b = state.boss;
+        b.x += b.vx * dt;
+        if (b.x < 56) { b.x = 56; b.vx = Math.abs(b.vx); }
+        if (b.x > CANVAS_W - 56) { b.x = CANVAS_W - 56; b.vx = -Math.abs(b.vx); }
+        if (b.hitFlash > 0) b.hitFlash -= dt;
+
+        b.speechTimer -= dt;
+        if (b.speechTimer <= 0) {
+          const lines = ['HO! HO! HO!', 'BEEN GOOD?', 'MERRY XMAS!', 'HAVE A GIFT!'];
+          b.speech = lines[Math.floor(Math.random() * lines.length)];
+          b.speechTimer = 3.0;
+        }
+
+        b.fireTimer -= dt;
+        if (b.fireTimer <= 0) {
+          b.fireTimer = 1.05;
+          const r = Math.random();
+          if (r < 0.45) {
+            [-75, 0, 75].forEach(vx => {
+              state.enemyBullets.push({ x: b.x, y: b.y + 32, vx, vy: 185, kind: 'snowball' });
+            });
+          } else if (r < 0.8) {
+            const dx = (p.x - b.x) * 0.35;
+            state.enemyBullets.push({ x: b.x, y: b.y + 32, vx: Math.max(-85, Math.min(85, dx)), vy: 195, kind: 'present' });
+          } else {
+            state.enemyBullets.push({ x: b.x - 18, y: b.y + 30, vx: -25, vy: 205, kind: 'coal' });
+            state.enemyBullets.push({ x: b.x + 18, y: b.y + 30, vx: 25, vy: 205, kind: 'coal' });
+          }
+        }
+      }
+
+      // Enemy Bullets
+      for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+        const eb = state.enemyBullets[i];
+        eb.x += eb.vx * dt;
+        eb.y += eb.vy * dt;
+        if (eb.y > CANVAS_H + 14) { state.enemyBullets.splice(i, 1); continue; }
+
+        // Gingerbread Shield erosion
+        let hitShield = false;
+        for (let j = state.shields.length - 1; j >= 0; j--) {
+          const sh = state.shields[j];
+          if (eb.x >= sh.x && eb.x <= sh.x + sh.w && eb.y >= sh.y && eb.y <= sh.y + sh.h) {
+            sh.hp--;
+            if (sh.hp <= 0) state.shields.splice(j, 1);
+            hitShield = true;
+            break;
+          }
+        }
+        if (hitShield) { state.enemyBullets.splice(i, 1); continue; }
+
+        // Generous player hitbox
+        if (p.invuln <= 0 && Math.abs(eb.x - p.x) < 16 && Math.abs(eb.y - p.y) < 16) {
+          state.enemyBullets.splice(i, 1);
+          damagePlayer();
+        }
+      }
+    }
+
+    function damagePlayer() {
+      state.lives--;
+      state.player.invuln = 1.9;
+      spawnExplosion(state.player.x, state.player.y, ['#ff334b', '#ffd43b', '#ffffff'], 18);
+      audio.sfxPlayerHit();
+      updateHUD();
+      if (state.lives <= 0) {
+        state.mode = 'gameOver';
+        document.getElementById('gameOverOverlay').classList.remove('hidden');
+      }
+    }
+
+    function renderGame() {
+      ctx.fillStyle = '#070b1a';
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+      // Stars & Snow
+      for (const s of state.stars) {
+        const a = 0.35 + 0.65 * Math.abs(Math.sin(s.phase));
+        ctx.fillStyle = `rgba(248, 250, 252, ${a.toFixed(2)})`;
+        ctx.fillRect(Math.floor(s.x), Math.floor(s.y), s.size, s.size);
+      }
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.78)';
+      for (const f of state.snow) {
+        ctx.fillRect(Math.floor(f.x), Math.floor(f.y), f.size, f.size);
+      }
+
+      if (state.mode === 'playing' || state.mode === 'waveIntro' || state.mode === 'bossIntro') {
+        // Gingerbread Shields
+        for (const sh of state.shields) {
+          ctx.fillStyle = sh.isRoof ? (sh.hp === 2 ? '#f8fafc' : '#cbd5e1') : (sh.hp === 2 ? '#c9722c' : '#8f4714');
+          ctx.fillRect(sh.x, sh.y, sh.w, sh.h);
+        }
+
+        // Player (Sprite on Sleigh OR Head-in-a-Bauble)
+        const p = state.player;
+        if (p.invuln <= 0 || Math.floor(p.invuln * 12) % 2 === 0) {
+          const char = CHARACTERS[state.selectedCharIdx];
+          if (state.visualStyle === 'baubles') {
+            // Cannon emitter at top of bauble
+            ctx.fillStyle = p.rapidTimer > 0 ? '#2ee66b' : '#ffd43b';
+            ctx.fillRect(p.x - 3, p.y - 28, 6, 8);
+            drawCharacter(ctx, char, p.x, p.y, 44, 'baubles', false);
+          } else {
+            // Festive pixel laser sleigh
+            ctx.fillStyle = '#ff334b';
+            ctx.fillRect(p.x - 21, p.y + 6, 42, 10);
+            ctx.fillStyle = '#ffd43b';
+            ctx.fillRect(p.x - 23, p.y + 16, 46, 4);
+            ctx.fillStyle = p.rapidTimer > 0 ? '#2ee66b' : '#4de8ff';
+            ctx.fillRect(p.x - 3, p.y - 24, 6, 8);
+            drawCharacter(ctx, char, p.x, p.y - 4, 32, 'sprites', false);
+          }
+        }
+
+        // Bonus UFO
+        if (state.ufo) {
+          drawPixelMatrix(ctx, SPRITES.ufo, state.ufo.x - 18, state.ufo.y - 9, 3);
+        }
+
+        // Enemies
+        for (const e of state.enemies) {
+          if (!e.alive) continue;
+          const mat = SPRITES[e.type + (state.enemyAnimFrame === 0 ? 'A' : 'B')];
+          drawPixelMatrix(ctx, mat, e.x - 15, e.y - 12, 2.5, e.type === 'bauble' ? e.color : null);
+        }
+
+        // Father Christmas Boss
+        if (state.boss) {
+          const b = state.boss;
+          const barW = 280;
+          const barX = (CANVAS_W - barW) / 2;
+          ctx.fillStyle = '#1b2447';
+          ctx.fillRect(barX - 2, 14, barW + 4, 14);
+          ctx.fillStyle = '#ff334b';
+          ctx.fillRect(barX, 16, barW * (b.hp / b.maxHp), 10);
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '8px "Press Start 2P", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('FATHER CHRISTMAS', CANVAS_W / 2, 42);
+
+          if (b.hitFlash > 0) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(b.x - 40, b.y - 32, 80, 64);
+          } else {
+            drawPixelMatrix(ctx, SPRITES.santaBoss, b.x - 40, b.y - 32, 4);
+          }
+
+          if (b.speech) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(b.x - 56, b.y - 54, 112, 18);
+            ctx.fillStyle = '#070b1a';
+            ctx.font = '7px "Press Start 2P", monospace';
+            ctx.fillText(b.speech, b.x, b.y - 42);
+          }
+        }
+
+        // Player Bullets
+        for (const b of state.bullets) {
+          ctx.fillStyle = b.color;
+          if (b.type === 'star') {
+            ctx.fillRect(b.x - 2, b.y - 6, 4, 12);
+            ctx.fillRect(b.x - 5, b.y - 2, 10, 4);
+          } else if (b.type === 'candy') {
+            ctx.fillRect(b.x - 2, b.y - 6, 4, 6);
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(b.x - 2, b.y, 4, 6);
+          } else {
+            ctx.fillRect(b.x - 3, b.y - 5, 6, 10);
+          }
+        }
+
+        // Enemy Bullets
+        for (const eb of state.enemyBullets) {
+          if (eb.kind === 'present') {
+            ctx.fillStyle = '#ff334b';
+            ctx.fillRect(eb.x - 6, eb.y - 6, 12, 12);
+            ctx.fillStyle = '#ffd43b';
+            ctx.fillRect(eb.x - 1, eb.y - 6, 2, 12);
+            ctx.fillRect(eb.x - 6, eb.y - 1, 12, 2);
+          } else if (eb.kind === 'coal') {
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(eb.x - 5, eb.y - 5, 10, 10);
+          } else if (eb.kind === 'gravy') {
+            ctx.fillStyle = '#c9722c';
+            ctx.fillRect(eb.x - 3, eb.y - 5, 6, 10);
+          } else {
+            ctx.fillStyle = '#4de8ff';
+            ctx.fillRect(eb.x - 2, eb.y - 6, 4, 12);
+          }
+        }
+
+        // Powerups
+        for (const pw of state.powerups) {
+          ctx.fillStyle = '#2ee66b';
+          ctx.fillRect(pw.x - 8, pw.y - 8, 16, 16);
+          ctx.fillStyle = '#ffd43b';
+          ctx.fillRect(pw.x - 2, pw.y - 8, 4, 16);
+          ctx.fillRect(pw.x - 8, pw.y - 2, 16, 4);
+        }
+      }
+
+      // Particles
+      for (const pt of state.particles) {
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(Math.floor(pt.x), Math.floor(pt.y), pt.size, pt.size);
+      }
+
+      // Wave / Boss Intro Banner
+      if (state.mode === 'waveIntro' || state.mode === 'bossIntro') {
+        ctx.fillStyle = 'rgba(7, 11, 26, 0.85)';
+        ctx.fillRect(24, CANVAS_H / 2 - 46, CANVAS_W - 48, 92);
+        ctx.strokeStyle = state.mode === 'bossIntro' ? '#ff334b' : '#ffd43b';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(24, CANVAS_H / 2 - 46, CANVAS_W - 48, 92);
+        ctx.fillStyle = state.mode === 'bossIntro' ? '#ff334b' : '#ffd43b';
+        ctx.font = '13px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(state.bannerTitle, CANVAS_W / 2, CANVAS_H / 2 - 8);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '9px "Press Start 2P", monospace';
+        ctx.fillText(state.bannerSub, CANVAS_W / 2, CANVAS_H / 2 + 22);
+      }
+    }
+
+    /* =========================================================================
+       6. LIVE ANIMATED HOME SHOWCASE & VICTORY CARD CANVASES
+       ========================================================================= */
+    function renderHomeShowcase(t) {
+      if (state.mode !== 'home') return;
+      const w = homeCanvas.width;
+      const h = homeCanvas.height;
+      homeCtx.fillStyle = '#070b1a';
+      homeCtx.fillRect(0, 0, w, h);
+
+      // Twinkling stars
+      for (let i = 0; i < 24; i++) {
+        const sx = (i * 47 + 19) % w;
+        const sy = (i * 29 + 15) % (h - 40);
+        const alpha = 0.3 + 0.7 * Math.abs(Math.sin(t * 2.5 + i));
+        homeCtx.fillStyle = `rgba(248, 250, 252, ${alpha.toFixed(2)})`;
+        homeCtx.fillRect(sx, sy, 2, 2);
+      }
+
+      // Twinkling fairy lights draped across top
+      const lightColors = ['#ff334b', '#ffd43b', '#2ee66b', '#4de8ff'];
+      homeCtx.strokeStyle = '#1e293b';
+      homeCtx.lineWidth = 2;
+      homeCtx.beginPath();
+      homeCtx.moveTo(0, 6);
+      for (let x = 0; x <= w; x += 22) {
+        homeCtx.lineTo(x, 6 + Math.sin((x / w) * Math.PI * 4) * 5);
+      }
+      homeCtx.stroke();
+
+      for (let i = 0; i < 20; i++) {
+        const lx = 11 + i * 22;
+        const ly = 8 + Math.sin((lx / w) * Math.PI * 4) * 5;
+        const glow = Math.sin(t * 4 + i * 0.8) > -0.2;
+        homeCtx.fillStyle = glow ? lightColors[i % 4] : '#334155';
+        homeCtx.fillRect(lx - 2, ly, 4, 5);
+      }
+
+      // Father Christmas's sleigh gliding slowly across distant sky
+      const sleighX = ((t * 26) % (w + 90)) - 45;
+      drawPixelMatrix(homeCtx, SPRITES.santaBoss, sleighX, 24, 1.3);
+
+      // Festive enemy sprites floating in mid-ground
+      const bob = Math.sin(t * 3) * 3;
+      drawPixelMatrix(homeCtx, SPRITES.turkeyA, 46, 48 + bob, 1.8);
+      drawPixelMatrix(homeCtx, SPRITES.baubleA, w / 2 - 10, 44 - bob, 1.8, '#ff334b');
+      drawPixelMatrix(homeCtx, SPRITES.treeA, w - 74, 46 + bob, 1.8);
+
+      // Snowy ground
+      homeCtx.fillStyle = '#e2e8f0';
+      homeCtx.fillRect(0, h - 16, w, 16);
+      homeCtx.fillStyle = '#cbd5e1';
+      homeCtx.fillRect(0, h - 6, w, 6);
+
+      // All 4 Doyle family characters bouncing / swinging merrily in foreground
+      const spacing = w / 4;
+      CHARACTERS.forEach((ch, idx) => {
+        const cx = spacing * idx + spacing / 2;
+        if (state.visualStyle === 'baubles') {
+          const swing = Math.sin(t * 2.4 + idx * 0.9) * 0.14;
+          homeCtx.save();
+          homeCtx.translate(cx, 72);
+          homeCtx.rotate(swing);
+          homeCtx.strokeStyle = '#ffd43b';
+          homeCtx.lineWidth = 1.5;
+          homeCtx.beginPath();
+          homeCtx.moveTo(0, 0);
+          homeCtx.lineTo(0, 22);
+          homeCtx.stroke();
+          drawCharacter(homeCtx, ch, 0, 46, 52, 'baubles', false);
+          homeCtx.restore();
+        } else {
+          const bounce = Math.abs(Math.sin(t * 3.2 + idx * 0.7)) * 7;
+          drawCharacter(homeCtx, ch, cx, h - 36 - bounce, 40, 'sprites', true);
+        }
+      });
+
+      // Falling snow
+      homeCtx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      for (let i = 0; i < 18; i++) {
+        const fx = (i * 31 + t * 10) % w;
+        const fy = (i * 23 + t * 24) % h;
+        homeCtx.fillRect(Math.floor(fx), Math.floor(fy), 2, 2);
+      }
+    }
+
+    function renderVictoryCanvas(t) {
+      if (state.mode !== 'victory') return;
+      const w = victoryCanvas.width;
+      const h = victoryCanvas.height;
+      victoryCtx.fillStyle = '#080d20';
+      victoryCtx.fillRect(0, 0, w, h);
+
+      // Order: Mark, Catherine, Caspar, Joseph
+      const order = [0, 1, 3, 2];
+      const spacing = w / 4;
+
+      if (state.visualStyle === 'baubles') {
+        // Festive pine branch across the top
+        victoryCtx.fillStyle = '#15803d';
+        victoryCtx.fillRect(0, 0, w, 12);
+        victoryCtx.fillStyle = '#2ee66b';
+        for (let x = 0; x < w; x += 12) {
+          victoryCtx.fillRect(x, 8, 8, 6);
+        }
+
+        order.forEach((charIdx, i) => {
+          const ch = CHARACTERS[charIdx];
+          const cx = spacing * i + spacing / 2;
+          const swing = Math.sin(t * 2.5 + i * 0.85) * 0.14;
+          victoryCtx.save();
+          victoryCtx.translate(cx, 12);
+          victoryCtx.rotate(swing);
+          victoryCtx.strokeStyle = '#ffd43b';
+          victoryCtx.lineWidth = 2;
+          victoryCtx.beginPath();
+          victoryCtx.moveTo(0, 0);
+          victoryCtx.lineTo(0, 22);
+          victoryCtx.stroke();
+          drawCharacter(victoryCtx, ch, 0, 52, 60, 'baubles', false);
+          victoryCtx.restore();
+
+          victoryCtx.fillStyle = '#4de8ff';
+          victoryCtx.font = '7px "Press Start 2P", monospace';
+          victoryCtx.textAlign = 'center';
+          victoryCtx.fillText(ch.name, cx, h - 6);
+        });
+      } else {
+        order.forEach((charIdx, i) => {
+          const ch = CHARACTERS[charIdx];
+          const cx = spacing * i + spacing / 2;
+          const bounce = Math.abs(Math.sin(t * 3.5 + i * 0.65)) * 8;
+          drawCharacter(victoryCtx, ch, cx, h - 54 - bounce, 48, 'sprites', true);
+          victoryCtx.fillStyle = '#4de8ff';
+          victoryCtx.font = '7px "Press Start 2P", monospace';
+          victoryCtx.textAlign = 'center';
+          victoryCtx.fillText(ch.name, cx, h - 8);
+        });
+      }
+    }
+
+    function mainLoop(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      const t = now / 1000;
+
+      updateGame(dt);
+      renderGame();
+      renderHomeShowcase(t);
+      renderVictoryCanvas(t);
+
+      requestAnimationFrame(mainLoop);
+    }
+
+    /* =========================================================================
+       7. UI, PILOT CARDS, PHOTO BAUBLES MODAL & SHAREABLE EXPORT
+       ========================================================================= */
+    function updateHUD() {
+      document.getElementById('scoreVal').textContent = String(state.score).padStart(4, '0');
+      const hudC = document.getElementById('hudPortrait');
+      const hCtx = hudC.getContext('2d');
+      hCtx.clearRect(0, 0, hudC.width, hudC.height);
+      drawCharacter(hCtx, CHARACTERS[state.selectedCharIdx], 16, 16, 26, state.visualStyle, false);
+
+      // Render 3 lives as mini icons matching the chosen mode
+      const livesEl = document.getElementById('livesDisplay');
+      livesEl.innerHTML = '';
+      for (let i = 0; i < Math.max(0, state.lives); i++) {
+        const lc = document.createElement('canvas');
+        lc.width = 24;
+        lc.height = 24;
+        drawCharacter(lc.getContext('2d'), CHARACTERS[state.selectedCharIdx], 12, 12, 20, state.visualStyle, false);
+        livesEl.appendChild(lc);
+      }
+    }
+
+    function buildPilotCards() {
+      const grid = document.getElementById('pilotGrid');
+      grid.innerHTML = '';
+      CHARACTERS.forEach((ch, idx) => {
+        const card = document.createElement('div');
+        card.className = 'pilot-card' + (idx === state.selectedCharIdx ? ' selected' : '');
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 64;
+        drawCharacter(c.getContext('2d'), ch, 32, 34, 48, state.visualStyle, false);
+        const name = document.createElement('div');
+        name.className = 'pilot-name';
+        name.textContent = ch.name;
+        card.appendChild(c);
+        card.appendChild(name);
+        card.addEventListener('click', () => {
+          audio.unlock();
+          audio.sfxPop();
+          state.selectedCharIdx = idx;
+          buildPilotCards();
+          updateHUD();
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function buildUploadGrid() {
+      const grid = document.getElementById('uploadGrid');
+      grid.innerHTML = '';
+      CHARACTERS.forEach(ch => {
+        const card = document.createElement('div');
+        card.className = 'upload-card';
+        const c = document.createElement('canvas');
+        c.width = 72;
+        c.height = 72;
+        drawCharacter(c.getContext('2d'), ch, 36, 40, 56, 'baubles', false);
+
+        const lbl = document.createElement('label');
+        lbl.className = 'upload-label';
+        lbl.textContent = customPhotos[ch.id] ? 'CHANGE ' + ch.name : 'UPLOAD ' + ch.name;
+        const inp = document.createElement('input');
+        inp.type = 'file';
+        inp.accept = 'image/*';
+        inp.addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              // Compress & square-crop to 140x140 JPEG for lightweight shareable HTML
+              const tmp = document.createElement('canvas');
+              tmp.width = 140;
+              tmp.height = 140;
+              const tCtx = tmp.getContext('2d');
+              const minSide = Math.min(img.width, img.height);
+              tCtx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, 140, 140);
+              const compressed = tmp.toDataURL('image/jpeg', 0.8);
+              setPhotoFromDataUrl(ch.id, compressed);
+              setVisualStyle('baubles');
+              buildUploadGrid();
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+        lbl.appendChild(inp);
+        card.appendChild(c);
+        card.appendChild(lbl);
+        grid.appendChild(card);
+      });
+    }
+
+    function refreshAllPreviews() {
+      buildPilotCards();
+      updateHUD();
+      if (!document.getElementById('photoModal').classList.contains('hidden')) {
+        buildUploadGrid();
+      }
+    }
+
+    function setVisualStyle(style) {
+      state.visualStyle = style === 'baubles' ? 'baubles' : 'sprites';
+      document.getElementById('btnModeSprites').classList.toggle('active', state.visualStyle === 'sprites');
+      document.getElementById('btnModeBaubles').classList.toggle('active', state.visualStyle === 'baubles');
+      refreshAllPreviews();
+    }
+
+    function setRecipient(name) {
+      state.recipient = name;
+      document.getElementById('btnKath').classList.toggle('active', name.toLowerCase().includes('kath'));
+      document.getElementById('btnMarie').classList.toggle('active', name.toLowerCase().includes('marie'));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    function copyPersonalLink() {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('to', state.recipient.toLowerCase().includes('marie') ? 'marie' : 'kath');
+        url.searchParams.set('style', state.visualStyle);
+        const ta = document.createElement('textarea');
+        ta.value = url.toString();
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('COPIED!');
+      } catch (e) {
+        showToast('COPIED!');
+      }
+    }
+
+    function downloadShareableHtml() {
+      const embedEl = document.getElementById('embeddedPhotos');
+      embedEl.textContent = JSON.stringify(customPhotoDataUrls);
+      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([fullHtml], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'doyle_xmas_invaders.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('HTML DOWNLOADED!');
+    }
+
+    function startNewGame() {
+      audio.unlock();
+      audio.stopMusic();
+      lastTime = performance.now();
+      document.getElementById('homeOverlay').classList.add('hidden');
+      document.getElementById('gameOverOverlay').classList.add('hidden');
+      document.getElementById('victoryOverlay').classList.add('hidden');
+      state.score = 0;
+      state.lives = 3;
+      state.player.x = CANVAS_W / 2;
+      state.player.rapidTimer = 0;
+      state.player.invuln = 0;
+      setupWave(1);
+    }
+
+    function goHome() {
+      audio.stopMusic();
+      state.mode = 'home';
+      document.getElementById('gameOverOverlay').classList.add('hidden');
+      document.getElementById('victoryOverlay').classList.add('hidden');
+      document.getElementById('homeOverlay').classList.remove('hidden');
+      document.getElementById('waveLabel').textContent = 'MERRY XMAS!';
+      refreshAllPreviews();
+    }
+
+    function triggerVictory() {
+      state.mode = 'victory';
+      audio.playMusic('victory');
+      document.getElementById('cardDear').textContent = 'DEAR ' + state.recipient.toUpperCase() + ',';
+      const rank = state.score >= 1500 ? 'CHRISTMAS LEGEND!' : 'CHRISTMAS CHAMPION!';
+      document.getElementById('finalRank').textContent = `SCORE: ${state.score} • ${rank}`;
+      document.getElementById('victoryOverlay').classList.remove('hidden');
+    }
+
+    /* =========================================================================
+       8. EVENT LISTENERS & MULTI-TOUCH CONTROLS
+       ========================================================================= */
+    document.getElementById('btnModeSprites').addEventListener('click', () => { audio.unlock(); audio.sfxPop(); setVisualStyle('sprites'); });
+    document.getElementById('btnModeBaubles').addEventListener('click', () => { audio.unlock(); audio.sfxPop(); setVisualStyle('baubles'); });
+    document.getElementById('btnKath').addEventListener('click', () => { audio.unlock(); audio.sfxPop(); setRecipient('Aunt Kath & Family'); });
+    document.getElementById('btnMarie').addEventListener('click', () => { audio.unlock(); audio.sfxPop(); setRecipient('Aunt Marie & Family'); });
+    document.getElementById('btnCopyLink').addEventListener('click', copyPersonalLink);
+    document.getElementById('btnPlayGame').addEventListener('click', startNewGame);
+
+    document.getElementById('btnContinueWave').addEventListener('click', () => {
+      document.getElementById('gameOverOverlay').classList.add('hidden');
+      state.lives = 3;
+      state.player.invuln = 1.5;
+      setupWave(state.wave);
+    });
+    document.getElementById('btnGameOverHome').addEventListener('click', goHome);
+    document.getElementById('btnPlayAgain').addEventListener('click', startNewGame);
+    document.getElementById('btnVictoryHome').addEventListener('click', goHome);
+
+    document.getElementById('btnPhotoModal').addEventListener('click', () => {
+      audio.unlock();
+      buildUploadGrid();
+      document.getElementById('photoModal').classList.remove('hidden');
+    });
+    document.getElementById('btnClosePhotoModal').addEventListener('click', () => {
+      document.getElementById('photoModal').classList.add('hidden');
+    });
+    document.getElementById('btnDownloadHtml').addEventListener('click', downloadShareableHtml);
+
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      audio.unlock();
+      const muted = audio.toggleMute();
+      document.getElementById('muteBtn').textContent = muted ? '🔇' : '🔊';
+    });
+
+    // Keyboard controls
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') state.keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') state.keys.right = true;
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        state.keys.fire = true;
+        if (state.mode === 'playing') e.preventDefault();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') state.keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') state.keys.right = false;
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') state.keys.fire = false;
+    });
+
+    // Multi-touch friendly arcade buttons
+    function bindControlBtn(id, keyName) {
+      const el = document.getElementById(id);
+      const press = (e) => {
+        e.preventDefault();
+        audio.unlock();
+        state.keys[keyName] = true;
+        el.classList.add('pressed');
+      };
+      const release = (e) => {
+        e.preventDefault();
+        state.keys[keyName] = false;
+        el.classList.remove('pressed');
+      };
+      el.addEventListener('pointerdown', press);
+      el.addEventListener('pointerup', release);
+      el.addEventListener('pointercancel', release);
+      el.addEventListener('pointerleave', release);
+    }
+    bindControlBtn('btnLeft', 'left');
+    bindControlBtn('btnRight', 'right');
+    bindControlBtn('btnFire', 'fire');
+
+    // Reset lastTime when returning to tab so dt never spikes
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) lastTime = performance.now();
+    });
+
+    function parseUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const to = (params.get('to') || '').toLowerCase();
+      if (to === 'marie') setRecipient('Aunt Marie & Family');
+      else if (to === 'kath') setRecipient('Aunt Kath & Family');
+
+      const style = (params.get('style') || '').toLowerCase();
+      if (style === 'baubles') setVisualStyle('baubles');
+      else setVisualStyle('sprites');
+    }
+
+    window.onload = function () {
+      initBackground();
+      loadEmbeddedPhotos();
+      parseUrlParams();
+      refreshAllPreviews();
+      lastTime = performance.now();
+      requestAnimationFrame(mainLoop);
+    };
+  </script>
+</body>
+</html>
